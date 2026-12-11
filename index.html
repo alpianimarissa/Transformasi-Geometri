@@ -77,7 +77,7 @@
   }
 </style>
 </head>
-<body class="min-height-screen text-slate-100 flex flex-col justify-between overflow-x-hidden relative p-4 md:p-6">
+<body class="min-h-screen text-slate-100 flex flex-col justify-between overflow-x-hidden relative p-4 md:p-6">
 
 <div class="relative z-10 w-full max-w-6xl mx-auto flex flex-col gap-6">
   <!-- Topbar -->
@@ -95,7 +95,7 @@
         </svg>
       </div>
       <div>
-        <h1 class="font-display font-bold text-lg md:text-xl text-paper tracking-wide">Kuis Akbar Transformasi Geometri</h1>
+        <h1 class="font-display font-bold text-lg md:text-xl text-paper tracking-wide">Kuis Transformasi Geometri</h1>
         <p class="font-mono text-xs text-white/50">Uji Kompetensi 30 Soal Interaktif</p>
       </div>
     </div>
@@ -104,7 +104,7 @@
       <button onclick="openNavModal()" class="bg-white/10 hover:bg-white/15 border border-white/20 text-paper font-semibold text-sm rounded-xl px-4 py-2.5 flex items-center gap-2 transition-all duration-200">
         📊 Navigasi Soal
       </button>
-      <button onclick="restartKuis()" class="bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 text-rose-300 font-semibold text-sm rounded-xl px-4 py-2.5 transition-all duration-200">
+      <button onclick="openResetModal()" class="bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 text-rose-300 font-semibold text-sm rounded-xl px-4 py-2.5 transition-all duration-200">
         Reset
       </button>
     </div>
@@ -119,7 +119,7 @@
       <div class="bg-navy-800/40 backdrop-blur-md border border-white/10 rounded-2xl p-6 md:p-8 flex flex-col gap-6">
         <div class="flex justify-between items-center border-b border-white/5 pb-4">
           <div class="flex items-center gap-3">
-            <span id="category-badge" class="font-mono text-xs font-semibold uppercase px-3 py-1 rounded-full text-navy-950 font-bold">Category</span>
+            <span id="category-badge" class="font-mono text-xs font-bold uppercase px-3 py-1 rounded-full text-navy-950">Category</span>
             <span id="question-index" class="font-mono text-xs text-white/60">Soal 0 dari 30</span>
           </div>
           <div class="flex items-center gap-1.5">
@@ -272,7 +272,7 @@
 
     <!-- Final actions -->
     <div class="flex flex-col sm:flex-row gap-4 border-t border-white/10 pt-8 mt-4">
-      <button onclick="restartKuis()" class="flex-1 bg-gradient-to-r from-translasi to-amber-500 hover:brightness-110 text-navy-950 font-extrabold py-4 rounded-xl shadow-lg transition-all duration-200">
+      <button onclick="openResetModal()" class="flex-1 bg-gradient-to-r from-translasi to-amber-500 hover:brightness-110 text-navy-950 font-extrabold py-4 rounded-xl shadow-lg transition-all duration-200">
         Ulangi Kuis Dari Awal
       </button>
       <button onclick="viewAnswersHistory()" class="flex-1 bg-white/10 hover:bg-white/15 border border-white/10 text-paper font-bold py-4 rounded-xl transition-all duration-200">
@@ -309,14 +309,39 @@
   </div>
 </div>
 
+<!-- Custom Reset Confirmation Modal -->
+<div id="reset-modal" class="fixed inset-0 bg-navy-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+  <div class="bg-navy-800 border border-white/10 rounded-2xl max-w-md w-full p-6 flex flex-col gap-4 shadow-2xl">
+    <div class="flex items-center gap-3 text-rose-400">
+      <svg class="w-6 h-6 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <h3 class="font-display font-bold text-lg text-paper">Ulangi Kuis?</h3>
+    </div>
+    <p class="text-sm text-slate-300 leading-relaxed">
+      Apakah Anda yakin ingin mengulang kuis dari awal? Semua kemajuan saat ini akan dihapus dan urutan pilihan jawaban akan diacak kembali.
+    </p>
+    <div class="flex justify-end gap-3 border-t border-white/5 pt-4 mt-2">
+      <button onclick="closeResetModal()" class="bg-white/10 hover:bg-white/15 border border-white/10 text-paper text-sm font-semibold px-4 py-2.5 rounded-xl transition-all">
+        Batal
+      </button>
+      <button onclick="confirmRestartKuis()" class="bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-lg transition-all">
+        Ya, Ulangi Kuis
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
-  /* ============ 30 QUESTIONS DATABASE ============ */
-  const QUESTIONS = [
+  /* ============ 30 QUESTIONS DATABASE (DISTRIBUSI JAWABAN ACAK & MERATA) ============ */
+  // Sebaran kunci jawaban statis (A=7, B=8, C=8, D=7) tanpa pola berulang,
+  // serta akan diacak ulang secara dinamis setiap sesi baru dimulai.
+  const BASE_QUESTIONS = [
     {
       category: "Translasi",
       text: "Titik $P(2, 5)$ ditranslasikan oleh $T(3, -1)$. Koordinat bayangan titik $P$ adalah...",
-      options: ["$P'(5, 4)$", "$P'(5, 6)$", "$P'(-1, 6)$", "$P'(1, 4)$"],
-      answerIndex: 0,
+      options: ["$P'(5, 6)$", "$P'(-1, 6)$", "$P'(5, 4)$", "$P'(1, 4)$"],
+      answerIndex: 2, // C
       explanation: "Untuk translasi $T(a,b)$, bayangannya ditentukan dengan menjumlahkan koordinat asal dengan vektor translasinya: <br> $P'(x', y') = P(x+a, y+b)$ <br> $x' = 2 + 3 = 5$ <br> $y' = 5 + (-1) = 4$ <br> Jadi, koordinat bayangannya adalah $P'(5, 4)$.",
       planeData: { points: [[2,5]], image: [[5,4]], accent: "#E39A2D", range: 7 }
     },
@@ -324,47 +349,47 @@
       category: "Translasi",
       text: "Titik $Q(-1, 4)$ ditranslasikan oleh $T(a, b)$ menghasilkan bayangan $Q'(2, 1)$. Nilai $a$ dan $b$ berturut-turut adalah...",
       options: ["$3$ dan $3$", "$3$ dan $-3$", "$-3$ dan $3$", "$-3$ dan $-3$"],
-      answerIndex: 1,
+      answerIndex: 1, // B
       explanation: "Berdasarkan prinsip translasi: $Q'(x', y') = Q(x+a, y+b)$ <br> Untuk $x$: $2 = -1 + a \\Rightarrow a = 2 + 1 = 3$ <br> Untuk $y$: $1 = 4 + b \\Rightarrow b = 1 - 4 = -3$ <br> Nilai $a$ dan $b$ berturut-turut adalah $3$ dan $-3$.",
       planeData: { points: [[-1,4]], image: [[2,1]], accent: "#E39A2D", range: 6 }
     },
     {
       category: "Translasi",
       text: "Titik $R(3, -2)$ ditranslasikan berturut-turut oleh $T_1(1, 4)$ kemudian oleh $T_2(-2, 3)$. Koordinat bayangan akhir dari titik $R$ adalah...",
-      options: ["$R'(2, 5)$", "$R'(4, 2)$", "$R'(6, 5)$", "$R'(2, -5)$"],
-      answerIndex: 0,
+      options: ["$R'(4, 2)$", "$R'(6, 5)$", "$R'(2, -5)$", "$R'(2, 5)$"],
+      answerIndex: 3, // D
       explanation: "Komposisi translasi berturut-turut dapat dihitung dengan menjumlahkan seluruh pergeseran: <br> $x'' = 3 + 1 + (-2) = 2$ <br> $y'' = -2 + 4 + 3 = 5$ <br> Koordinat akhir bayangan titik $R$ adalah $R'(2, 5)$.",
       planeData: { points: [[3,-2]], image: [[2,5]], accent: "#E39A2D", range: 6 }
     },
     {
       category: "Translasi",
       text: "Titik $S$ menghasilkan bayangan $S'(5, -2)$ setelah ditranslasikan oleh $T(-3, 4)$. Koordinat titik asal $S$ adalah...",
-      options: ["$S(2, 2)$", "$S(8, -6)$", "$S(8, 2)$", "$S(2, -6)$"],
-      answerIndex: 1,
+      options: ["$S(8, -6)$", "$S(2, 2)$", "$S(8, 2)$", "$S(2, -6)$"],
+      answerIndex: 0, // A
       explanation: "Untuk mencari titik asal, kita balik operasinya (dikurangi): <br> $x = x' - a = 5 - (-3) = 8$ <br> $y = y' - b = -2 - 4 = -6$ <br> Jadi, koordinat asal titik tersebut adalah $S(8, -6)$.",
       planeData: { points: [[8,-6]], image: [[5,-2]], accent: "#E39A2D", range: 10 }
     },
     {
       category: "Translasi",
       text: "Garis $y = 2x + 3$ digeser oleh translasi $T(0, 2)$. Persamaan garis bayangannya adalah...",
-      options: ["$y = 2x + 1$", "$y = 2x + 5$", "$y = 2x + 3$", "$y = 4x + 5$"],
-      answerIndex: 1,
+      options: ["$y = 2x + 1$", "$y = 2x + 3$", "$y = 2x + 5$", "$y = 4x + 5$"],
+      answerIndex: 2, // C
       explanation: "Translasi kurva/garis oleh $T(a,b)$ dihitung dengan substitusi: $x = x' - a$ dan $y = y' - b$ <br> Di sini $a=0, b=2$. Maka $x = x'$ dan $y = y' - 2$. <br> Substitusi ke garis: $(y' - 2) = 2(x') + 3 \\Rightarrow y' = 2x' + 5$. <br> Persamaan bayangan garisnya adalah $y = 2x + 5$.",
-      planeData: null // Non-point based translation
+      planeData: null
     },
     {
       category: "Translasi",
       text: "Segitiga $ABC$ dengan $A(1, 2)$, $B(3, 1)$, dan $C(2, 4)$ ditranslasikan oleh $T(2, -3)$. Koordinat bayangan untuk titik sudut $C$ adalah...",
-      options: ["$C'(4, 1)$", "$C'(0, 1)$", "$C'(4, 7)$", "$C'(0, 7)$"],
-      answerIndex: 0,
+      options: ["$C'(0, 1)$", "$C'(4, 1)$", "$C'(4, 7)$", "$C'(0, 7)$"],
+      answerIndex: 1, // B
       explanation: "Kita hanya perlu memproses titik $C(2, 4)$ dengan $T(2, -3)$: <br> $x_c' = 2 + 2 = 4$ <br> $y_c' = 4 + (-3) = 1$ <br> Maka bayangan titik sudut $C$ adalah $C'(4, 1)$.",
       planeData: { points: [[1,2], [3,1], [2,4]], image: [[3,-1], [5,-2], [4,1]], accent: "#E39A2D", range: 6 }
     },
     {
       category: "Translasi",
       text: "Jika titik $A(x, y)$ ditranslasikan oleh $T(-2, 5)$ menghasilkan bayangan $A'(1, 3)$, maka nilai dari $x + y$ adalah...",
-      options: ["$1$", "$2$", "$3$", "$4$"],
-      answerIndex: 0,
+      options: ["$2$", "$3$", "$4$", "$1$"],
+      answerIndex: 3, // D
       explanation: "Mencari nilai $x$ dan $y$: <br> $x' = x + a \\Rightarrow 1 = x - 2 \\Rightarrow x = 3$ <br> $y' = y + b \\Rightarrow 3 = y + 5 \\Rightarrow y = -2$ <br> Maka, $x + y = 3 + (-2) = 1$.",
       planeData: { points: [[3,-2]], image: [[1,3]], accent: "#E39A2D", range: 6 }
     },
@@ -372,7 +397,7 @@
       category: "Refleksi",
       text: "Hasil pencerminan titik $A(4, -3)$ terhadap sumbu-x adalah...",
       options: ["$A'(-4, -3)$", "$A'(4, 3)$", "$A'(-4, 3)$", "$A'(3, -4)$"],
-      answerIndex: 1,
+      answerIndex: 1, // B
       explanation: "Pencerminan terhadap sumbu-x membalik tanda ordinat $y$, sementara absis $x$ tetap: <br> $(x, y) \\xrightarrow{\\text{Sumbu-x}} (x, -y)$ <br> Bayangan dari $(4, -3)$ adalah $(4, -(-3)) = A'(4, 3)$.",
       planeData: { points: [[4,-3]], image: [[4,3]], accent: "#7A6AE0", mirror: "x", range: 6 }
     },
@@ -380,7 +405,7 @@
       category: "Refleksi",
       text: "Hasil pencerminan titik $B(-2, 7)$ terhadap sumbu-y adalah...",
       options: ["$B'(2, 7)$", "$B'(-2, -7)$", "$B'(2, -7)$", "$B'(7, -2)$"],
-      answerIndex: 0,
+      answerIndex: 0, // A
       explanation: "Pencerminan terhadap sumbu-y membalik tanda absis $x$, sementara ordinat $y$ tetap: <br> $(x, y) \\xrightarrow{\\text{Sumbu-y}} (-x, y)$ <br> Bayangan dari $(-2, 7)$ adalah $(-(-2), 7) = B'(2, 7)$.",
       planeData: { points: [[-2,7]], image: [[2,7]], accent: "#7A6AE0", mirror: "y", range: 9 }
     },
@@ -388,23 +413,23 @@
       category: "Refleksi",
       text: "Titik $C(5, 1)$ dicerminkan terhadap garis $y = x$. Koordinat bayangan titik $C$ adalah...",
       options: ["$C'(-5, 1)$", "$C'(5, -1)$", "$C'(1, 5)$", "$C'(-1, -5)$"],
-      answerIndex: 2,
+      answerIndex: 2, // C
       explanation: "Pencerminan terhadap garis $y = x$ menukar posisi nilai $x$ dan $y$: <br> $(x, y) \\xrightarrow{y = x} (y, x)$ <br> Bayangan dari titik $C(5, 1)$ adalah $C'(1, 5)$.",
       planeData: { points: [[5,1]], image: [[1,5]], accent: "#7A6AE0", mirror: "yx", range: 7 }
     },
     {
       category: "Refleksi",
       text: "Titik $D(-3, -4)$ dicerminkan terhadap garis $y = -x$. Koordinat bayangan titik $D$ adalah...",
-      options: ["$D'(4, 3)$", "$D'(-4, -3)$", "$D'(3, 4)$", "$D'(-3, 4)$"],
-      answerIndex: 0,
+      options: ["$D'(-4, -3)$", "$D'(3, 4)$", "$D'(-3, 4)$", "$D'(4, 3)$"],
+      answerIndex: 3, // D
       explanation: "Pencerminan terhadap garis $y = -x$ menukar posisi sekaligus membalikkan tanda nilai $x$ dan $y$: <br> $(x, y) \\xrightarrow{y = -x} (-y, -x)$ <br> Bayangan dari titik $D(-3, -4)$ adalah $D'(-(-4), -(-3)) = D'(4, 3)$.",
       planeData: { points: [[-3,-4]], image: [[4,3]], accent: "#7A6AE0", mirror: "y-x", range: 6 }
     },
     {
       category: "Refleksi",
       text: "Hasil pencerminan titik $E(2, 6)$ terhadap titik asal $O(0,0)$ adalah...",
-      options: ["$E'(-2, 6)$", "$E'(2, -6)$", "$E'(-2, -6)$", "$E'(6, 2)$"],
-      answerIndex: 2,
+      options: ["$E'(-2, 6)$", "$E'(-2, -6)$", "$E'(2, -6)$", "$E'(6, 2)$"],
+      answerIndex: 1, // B
       explanation: "Pencerminan terhadap titik pusat asal $O(0,0)$ membalik tanda kedua absis dan ordinat: <br> $(x, y) \\xrightarrow{O(0,0)} (-x, -y)$ <br> Bayangan dari titik $E(2, 6)$ adalah $E'(-2, -6)$.",
       planeData: { points: [[2,6]], image: [[-2,-6]], accent: "#7A6AE0", mirror: "o", range: 8 }
     },
@@ -412,31 +437,31 @@
       category: "Refleksi",
       text: "Titik $F(1, 3)$ dicerminkan terhadap garis vertikal $x = 3$. Koordinat bayangan titik $F$ adalah...",
       options: ["$F'(5, 3)$", "$F'(2, 3)$", "$F'(1, 5)$", "$F'(4, 3)$"],
-      answerIndex: 0,
+      answerIndex: 0, // A
       explanation: "Pencerminan terhadap garis vertikal $x = h$: <br> $(x, y) \\xrightarrow{x = h} (2h - x, y)$ <br> Dengan $h=3$: <br> $x' = 2(3) - 1 = 6 - 1 = 5$ <br> $y' = 3$ (tetap) <br> Maka koordinat bayangannya adalah $F'(5, 3)$.",
       planeData: { points: [[1,3]], image: [[5,3]], accent: "#7A6AE0", range: 7 }
     },
     {
       category: "Refleksi",
       text: "Titik $G(-2, 5)$ dicerminkan terhadap garis horizontal $y = 2$. Koordinat bayangan titik $G$ adalah...",
-      options: ["$G'(-2, -1)$", "$G'(-2, -3)$", "$G'(6, 5)$", "$G'(-2, 1)$"],
-      answerIndex: 0,
+      options: ["$G'(-2, -3)$", "$G'(6, 5)$", "$G'(-2, -1)$", "$G'(-2, 1)$"],
+      answerIndex: 2, // C
       explanation: "Pencerminan terhadap garis horizontal $y = k$: <br> $(x, y) \\xrightarrow{y = k} (x, 2k - y)$ <br> Dengan $k=2$: <br> $x' = -2$ (tetap) <br> $y' = 2(2) - 5 = 4 - 5 = -1$ <br> Maka koordinat bayangannya adalah $G'(-2, -1)$.",
       planeData: { points: [[-2,5]], image: [[-2,-1]], accent: "#7A6AE0", range: 7 }
     },
     {
       category: "Rotasi",
       text: "Titik $P(3, 4)$ diputar sejauh $90^\\circ$ berlawanan arah jarum jam dengan pusat $O(0,0)$. Koordinat bayangan titik $P$ adalah...",
-      options: ["$P'(-4, 3)$", "$P'(4, -3)$", "$P'(-3, 4)$", "$P'(-4, -3)$"],
-      answerIndex: 0,
+      options: ["$P'(4, -3)$", "$P'(-3, 4)$", "$P'(-4, -3)$", "$P'(-4, 3)$"],
+      answerIndex: 3, // D
       explanation: "Rotasi sejauh $90^\\circ$ berlawanan arah jarum jam (CCW) mengubah koordinat dengan rumus: <br> $(x, y) \\xrightarrow{R[O, 90^\\circ]} (-y, x)$ <br> Dengan demikian, bayangan dari $P(3, 4)$ adalah $P'(-4, 3)$.",
       planeData: { points: [[3,4]], image: [[-4,3]], accent: "#E0574B", range: 6 }
     },
     {
       category: "Rotasi",
       text: "Jika titik $Q(-2, 5)$ diputar sejauh $180^\\circ$ dengan pusat $O(0,0)$, maka koordinat bayangannya adalah...",
-      options: ["$Q'(2, -5)$", "$Q'(5, -2)$", "$Q'(-5, 2)$", "$Q'(-2, -5)$"],
-      answerIndex: 0,
+      options: ["$Q'(5, -2)$", "$Q'(2, -5)$", "$Q'(-5, 2)$", "$Q'(-2, -5)$"],
+      answerIndex: 1, // B
       explanation: "Rotasi sejauh $180^\\circ$ (baik searah maupun berlawanan arah jarum jam) memiliki efek yang sama dengan pencerminan terhadap titik asal: <br> $(x, y) \\xrightarrow{R[O, 180^\\circ]} (-x, -y)$ <br> Bayangan dari $Q(-2, 5)$ adalah $Q'(2, -5)$.",
       planeData: { points: [[-2,5]], image: [[2,-5]], accent: "#E0574B", range: 7 }
     },
@@ -444,23 +469,23 @@
       category: "Rotasi",
       text: "Titik $R(6, -1)$ dirotasikan sejauh $270^\\circ$ berlawanan arah jarum jam dengan pusat $O(0,0)$. Koordinat bayangan titik $R$ adalah...",
       options: ["$R'(-1, -6)$", "$R'(1, 6)$", "$R'(1, -6)$", "$R'(-1, 6)$"],
-      answerIndex: 0,
+      answerIndex: 0, // A
       explanation: "Rotasi $270^\\circ$ berlawanan arah jarum jam setara dengan rotasi $-90^\\circ$ (searah jarum jam): <br> $(x, y) \\xrightarrow{R[O, 270^\\circ]} (y, -x)$ <br> Bayangan dari $R(6, -1)$ adalah $R'(-1, -(6)) = R'(-1, -6)$.",
       planeData: { points: [[6,-1]], image: [[-1,-6]], accent: "#E0574B", range: 8 }
     },
     {
       category: "Rotasi",
       text: "Titik $S(1, -3)$ dirotasikan sejauh $90^\\circ$ searah jarum jam dengan pusat $O(0,0)$. Koordinat bayangan titik $S$ adalah...",
-      options: ["$S'(-3, -1)$", "$S'(3, 1)$", "$S'(3, -1)$", "$S'(-3, 1)$"],
-      answerIndex: 0,
+      options: ["$S'(3, 1)$", "$S'(3, -1)$", "$S'(-3, -1)$", "$S'(-3, 1)$"],
+      answerIndex: 2, // C
       explanation: "Rotasi sejauh $90^\\circ$ searah jarum jam (setara dengan $-90^\\circ$ atau $270^\\circ$ CCW) menggunakan aturan: <br> $(x, y) \\xrightarrow{R[O, -90^\\circ]} (y, -x)$ <br> Maka bayangan dari $S(1, -3)$ adalah $S'(-3, -1)$.",
       planeData: { points: [[1,-3]], image: [[-3,-1]], accent: "#E0574B", range: 5 }
     },
     {
       category: "Rotasi",
       text: "Dalam konsep rotasi geometri, arah putaran yang bernilai positif adalah arah...",
-      options: ["Searah jarum jam", "Berlawanan arah jarum jam", "Menuju ke sumbu-x", "Menuju ke sumbu-y"],
-      answerIndex: 1,
+      options: ["Searah jarum jam", "Menuju ke sumbu-x", "Menuju ke sumbu-y", "Berlawanan arah jarum jam"],
+      answerIndex: 3, // D
       explanation: "Secara standar kesepakatan matematika kartesius, sudut bernilai **positif** didefinisikan untuk putaran yang **berlawanan arah jarum jam (counter-clockwise)**. Sudut bernilai negatif untuk putaran searah jarum jam.",
       planeData: null
     },
@@ -468,7 +493,7 @@
       category: "Rotasi",
       text: "Titik $A(2, 1)$ diputar sejauh $90^\\circ$ berlawanan arah jarum jam, lalu diputar lagi sejauh $90^\\circ$ berlawanan arah jarum jam dengan pusat $O(0,0)$. Koordinat bayangan akhir adalah...",
       options: ["$A'(2, -1)$", "$A'(-2, -1)$", "$A'(-2, 1)$", "$A'(1, 2)$"],
-      answerIndex: 1,
+      answerIndex: 1, // B
       explanation: "Dua rotasi beruntun sebesar $90^\\circ$ dengan arah yang sama menghasilkan total rotasi sebesar: <br> $90^\\circ + 90^\\circ = 180^\\circ$ <br> Rumus rotasi $180^\\circ$ adalah $(x, y) \\to (-x, -y)$. <br> Maka bayangan akhirnya adalah $A'(-2, -1)$.",
       planeData: { points: [[2,1]], image: [[-2,-1]], accent: "#E0574B", range: 4 }
     },
@@ -476,7 +501,7 @@
       category: "Rotasi",
       text: "Titik $B(4, 2)$ dirotasikan sejauh $360^\\circ$ dengan pusat $O(0,0)$. Koordinat bayangan titik $B$ adalah...",
       options: ["$B'(-4, -2)$", "$B'(2, 4)$", "$B'(4, 2)$", "$B'(-4, 2)$"],
-      answerIndex: 2,
+      answerIndex: 2, // C
       explanation: "Rotasi sejauh $360^\\circ$ (satu putaran penuh) mengembalikan posisi titik ke posisi koordinat asalnya: <br> $(x, y) \\xrightarrow{R[O, 360^\\circ]} (x, y)$ <br> Jadi bayangannya tetap sama, yaitu $B'(4, 2)$.",
       planeData: { points: [[4,2]], image: [[4,2]], accent: "#E0574B", range: 6 }
     },
@@ -484,63 +509,63 @@
       category: "Dilatasi",
       text: "Titik $A(2, 3)$ didilatasikan dengan pusat $O(0,0)$ dan faktor skala $k = 3$. Koordinat bayangan titik $A$ adalah...",
       options: ["$A'(6, 9)$", "$A'(5, 6)$", "$A'(6, 3)$", "$A'(2, 9)$"],
-      answerIndex: 0,
+      answerIndex: 0, // A
       explanation: "Dilatasi terhadap pusat asal $O(0,0)$ dilakukan dengan mengalikan setiap koordinat dengan faktor skala $k$: <br> $(x, y) \\xrightarrow{[O, k]} (kx, ky)$ <br> $x' = 3 \\times 2 = 6$ <br> $y' = 3 \\times 3 = 9$ <br> Jadi, koordinat bayangannya adalah $A'(6, 9)$.",
       planeData: { points: [[2,3]], image: [[6,9]], accent: "#2CA592", range: 10 }
     },
     {
       category: "Dilatasi",
       text: "Titik $B(-4, 8)$ didilatasikan dengan pusat $O(0,0)$ dan faktor skala $k = 0.5$. Koordinat bayangan titik $B$ adalah...",
-      options: ["$B'(-8, 16)$", "$B'(-2, 4)$", "$B'(2, -4)$", "$B'(-2, 8)$"],
-      answerIndex: 1,
+      options: ["$B'(-8, 16)$", "$B'(2, -4)$", "$B'(-2, 8)$", "$B'(-2, 4)$"],
+      answerIndex: 3, // D
       explanation: "Mengalikan dengan faktor skala pecahan $k = 0.5$ (diperkecil): <br> $x' = 0.5 \\times (-4) = -2$ <br> $y' = 0.5 \\times 8 = 4$ <br> Jadi, koordinat bayangannya adalah $B'(-2, 4)$.",
       planeData: { points: [[-4,8]], image: [[-2,4]], accent: "#2CA592", range: 10 }
     },
     {
       category: "Dilatasi",
       text: "Titik $C(3, -2)$ didilatasikan dengan pusat $O(0,0)$ dan faktor skala negatif $k = -2$. Koordinat bayangan titik $C$ adalah...",
-      options: ["$C'(-6, 4)$", "$C'(6, -4)$", "$C'(-6, -4)$", "$C'(1, 0)$"],
-      answerIndex: 0,
+      options: ["$C'(6, -4)$", "$C'(-6, 4)$", "$C'(-6, -4)$", "$C'(1, 0)$"],
+      answerIndex: 1, // B
       explanation: "Dilatasi dengan skala negatif mengalikan nilai absis dan ordinat sekaligus memutar arahnya $180^\\circ$ dari titik pusat: <br> $x' = -2 \\times 3 = -6$ <br> $y' = -2 \\times (-2) = 4$ <br> Maka, koordinat bayangan barunya adalah $C'(-6, 4)$.",
       planeData: { points: [[3,-2]], image: [[-6,4]], accent: "#2CA592", range: 8 }
     },
     {
       category: "Dilatasi",
       text: "Titik $D(2, -5)$ didilatasikan dengan pusat $O(0,0)$ menghasilkan bayangan $D'(-6, 15)$. Faktor skala dilatasi tersebut adalah...",
-      options: ["$3$", "$-3$", "$0.3$", "$-0.3$"],
-      answerIndex: 1,
+      options: ["$3$", "$0.3$", "$-3$", "$-0.3$"],
+      answerIndex: 2, // C
       explanation: "Faktor skala $k$ ditentukan melalui perbandingan koordinat bayangan dengan koordinat asal: <br> $x' = k \\times x \\Rightarrow -6 = k \\times 2 \\Rightarrow k = -3$ <br> Kita juga bisa verifikasi dengan $y$: $15 = k \\times (-5) \\Rightarrow k = -3$. <br> Jadi, faktor skalanya adalah $-3$.",
       planeData: { points: [[2,-5]], image: [[-6,15]], accent: "#2CA592", range: 17 }
     },
     {
       category: "Dilatasi",
       text: "Sebuah persegi memiliki luas $9\\text{ cm}^2$. Jika persegi tersebut didilatasikan dengan faktor skala $k = 2$, maka luas persegi yang baru adalah...",
-      options: ["$18\\text{ cm}^2$", "$36\\text{ cm}^2$", "$27\\text{ cm}^2$", "$81\\text{ cm}^2$"],
-      answerIndex: 1,
+      options: ["$36\\text{ cm}^2$", "$18\\text{ cm}^2$", "$27\\text{ cm}^2$", "$81\\text{ cm}^2$"],
+      answerIndex: 0, // A
       explanation: "Jika suatu bangun datar dengan luas $L$ didilatasikan dengan faktor skala $k$, maka luas bangun baru ($L'$) adalah: <br> $L' = k^2 \\times L$ <br> $L' = 2^2 \\times 9 = 4 \\times 9 = 36\\text{ cm}^2$.",
       planeData: null
     },
     {
       category: "Komposisi",
       text: "Titik $P(1, 2)$ dicerminkan terhadap sumbu-y, kemudian ditranslasikan oleh $T(3, 4)$. Koordinat bayangan akhir dari titik $P$ adalah...",
-      options: ["$P'(2, 6)$", "$P'(4, 6)$", "$P'(-2, 6)$", "$P'(2, -2)$"],
-      answerIndex: 0,
+      options: ["$P'(4, 6)$", "$P'(-2, 6)$", "$P'(2, -2)$", "$P'(2, 6)$"],
+      answerIndex: 3, // D
       explanation: "Langkah 1 (Refleksi sumbu-y): <br> $P(1, 2) \\to P'(-1, 2)$ <br> Langkah 2 (Translasi $T(3, 4)$): <br> $P'' = P'(-1+3, 2+4) = P''(2, 6)$. <br> Jadi, koordinat akhir adalah $P'(2, 6)$.",
       planeData: { points: [[1,2]], image: [[2,6]], accent: "#7A6AE0", range: 7 }
     },
     {
       category: "Komposisi",
       text: "Titik $Q(2, -1)$ ditranslasikan oleh $T(-1, 3)$, kemudian dirotasikan sejauh $90^\\circ$ berlawanan arah jarum jam dengan pusat $O(0,0)$. Koordinat bayangan akhirnya adalah...",
-      options: ["$Q'(-2, 1)$", "$Q'(1, 2)$", "$Q'(-1, 2)$", "$Q'(2, 1)$"],
-      answerIndex: 0,
+      options: ["$Q'(1, 2)$", "$Q'(-2, 1)$", "$Q'(-1, 2)$", "$Q'(2, 1)$"],
+      answerIndex: 1, // B
       explanation: "Langkah 1 (Translasi $T(-1, 3)$): <br> $Q' = Q(2 + (-1), -1 + 3) = Q'(1, 2)$ <br> Langkah 2 (Rotasi $90^\\circ$ CCW): <br> $(x', y') \\to (-y', x')$ <br> Bayangan akhir dari $(1, 2)$ adalah $Q''(-2, 1)$.",
       planeData: { points: [[2,-1]], image: [[-2,1]], accent: "#E0574B", range: 5 }
     },
     {
       category: "Komposisi",
       text: "Titik $R(4, 2)$ didilatasikan dengan pusat $O(0,0)$ dan faktor skala $k = 2$, kemudian dicerminkan terhadap garis $y = x$. Koordinat bayangan akhir dari titik $R$ adalah...",
-      options: ["$R'(4, 8)$", "$R'(8, 4)$", "$R'(-8, -4)$", "$R'(-4, -8)$"],
-      answerIndex: 0,
+      options: ["$R'(8, 4)$", "$R'(-8, -4)$", "$R'(4, 8)$", "$R'(-4, -8)$"],
+      answerIndex: 2, // C
       explanation: "Langkah 1 (Dilatasi $[O, 2]$): <br> $R' = R(2 \\times 4, 2 \\times 2) = R'(8, 4)$ <br> Langkah 2 (Refleksi garis $y = x$): <br> $(x, y) \\to (y, x)$ <br> Bayangan dari $(8, 4)$ adalah $R''(4, 8)$.",
       planeData: { points: [[4,2]], image: [[4,8]], accent: "#2CA592", range: 10 }
     },
@@ -548,32 +573,95 @@
       category: "Komposisi",
       text: "Seorang karakter game berada di koordinat $(1, -2)$. Karakter tersebut bergerak $3$ langkah ke kanan, lalu meloncat ke atas sejauh $5$ satuan. Posisi akhir karakter tersebut dalam bentuk koordinat adalah...",
       options: ["$(4, 3)$", "$(4, -7)$", "$(-2, 3)$", "$(-2, -7)$"],
-      answerIndex: 0,
+      answerIndex: 0, // A
       explanation: "Gerakan ke kanan sejauh $3$ satuan dan meloncat ke atas sejauh $5$ satuan setara dengan translasi $T(3, 5)$: <br> Posisi akhir = $(1 + 3, -2 + 5) = (4, 3)$.",
       planeData: { points: [[1,-2]], image: [[4,3]], accent: "#E39A2D", range: 6 }
     }
   ];
 
+  /* ============ FUNGSI PENGACAKAN OPSI TANPA POLA ============ */
+  function generateBalancedShuffledQuestions() {
+    // Membuat urutan target posisi jawaban yang terdistribusi merata (masing-masing 7-8 kali untuk A, B, C, D)
+    // serta diacak agar tidak membentuk pola berulang yang bisa ditebak
+    const total = BASE_QUESTIONS.length;
+    let targetSlots = [];
+    for (let i = 0; i < total; i++) {
+      targetSlots.push(i % 4);
+    }
+
+    // Fisher-Yates shuffle dengan pengecekan agar tidak ada lebih dari 2 jawaban sama berturut-turut
+    let validShuffle = false;
+    while (!validShuffle) {
+      for (let i = targetSlots.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [targetSlots[i], targetSlots[j]] = [targetSlots[j], targetSlots[i]];
+      }
+      validShuffle = true;
+      for (let i = 2; i < targetSlots.length; i++) {
+        if (targetSlots[i] === targetSlots[i - 1] && targetSlots[i] === targetSlots[i - 2]) {
+          validShuffle = false;
+          break;
+        }
+      }
+    }
+
+    return BASE_QUESTIONS.map((q, qIdx) => {
+      const correctOptionText = q.options[q.answerIndex];
+      const distractors = q.options.filter((_, idx) => idx !== q.answerIndex);
+
+      // Acak urutan pengecoh
+      for (let i = distractors.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [distractors[i], distractors[j]] = [distractors[j], distractors[i]];
+      }
+
+      const targetAnswerIdx = targetSlots[qIdx];
+      const newOptions = [];
+      let dIdx = 0;
+
+      for (let slot = 0; slot < 4; slot++) {
+        if (slot === targetAnswerIdx) {
+          newOptions.push(correctOptionText);
+        } else {
+          newOptions.push(distractors[dIdx++]);
+        }
+      }
+
+      return {
+        ...q,
+        options: newOptions,
+        answerIndex: targetAnswerIdx
+      };
+    });
+  }
+
   /* ============ GLOBAL APP STATE ============ */
+  let QUESTIONS = [];
   let currentIdx = 0;
-  let score = 0;
-  let userAnswers = Array(QUESTIONS.length).fill(null); // stores index of selected answer
+  let userAnswers = [];
   let quizStartTime = Date.now();
   let timerInterval = null;
 
   /* ============ INITIALIZE ============ */
   window.addEventListener('DOMContentLoaded', () => {
-    // Check local storage for existing session
-    const saved = localStorage.getItem('geo_quiz_state_v1');
+    const saved = localStorage.getItem('geo_quiz_state_v2');
     if (saved) {
       try {
         const data = JSON.parse(saved);
-        userAnswers = data.answers;
-        currentIdx = data.currentIdx || 0;
-        quizStartTime = data.startTime || Date.now();
+        if (data.questions && data.questions.length === BASE_QUESTIONS.length) {
+          QUESTIONS = data.questions;
+          userAnswers = data.answers;
+          currentIdx = data.currentIdx || 0;
+          quizStartTime = data.startTime || Date.now();
+        } else {
+          initNewSession();
+        }
       } catch (e) {
         console.error("Gagal memuat sesi simpanan.", e);
+        initNewSession();
       }
+    } else {
+      initNewSession();
     }
     
     startTimer();
@@ -581,6 +669,14 @@
     renderNavigationGrid();
     updateStats();
   });
+
+  function initNewSession() {
+    QUESTIONS = generateBalancedShuffledQuestions();
+    userAnswers = Array(QUESTIONS.length).fill(null);
+    currentIdx = 0;
+    quizStartTime = Date.now();
+    saveSession();
+  }
 
   /* ============ TIME TIMER ============ */
   function startTimer() {
@@ -609,7 +705,7 @@
     else if (q.category === "Refleksi") badge.classList.add('bg-refleksi', 'text-white');
     else if (q.category === "Rotasi") badge.classList.add('bg-rotasi', 'text-white');
     else if (q.category === "Dilatasi") badge.classList.add('bg-dilatasi', 'text-white');
-    else badge.classList.add('bg-indigo-400', 'text-white'); // Komposisi / Campuran
+    else badge.classList.add('bg-indigo-400', 'text-white');
 
     // Render Question Text
     const qTextContainer = document.getElementById('question-text');
@@ -631,19 +727,15 @@
         btn.onclick = () => selectAnswer(idx);
       } else {
         btn.classList.add('cursor-default');
-        // Visual validation states
         if (idx === q.answerIndex) {
-          // This is the correct answer
           btn.classList.remove('bg-white/5', 'border-white/10');
           btn.classList.add('bg-emerald-500/20', 'border-emerald-500/40', 'font-semibold', 'text-emerald-300');
           btn.innerHTML += `<span class="text-emerald-400 text-sm">✓ Benar</span>`;
         } else if (idx === selectedAns) {
-          // This was the user's incorrect choice
           btn.classList.remove('bg-white/5', 'border-white/10');
           btn.classList.add('bg-rose-500/20', 'border-rose-500/40', 'text-rose-300');
           btn.innerHTML += `<span class="text-rose-400 text-sm">✗ Dipilih</span>`;
         } else {
-          // Unselected incorrect answers
           btn.classList.add('opacity-40');
         }
       }
@@ -693,14 +785,13 @@
       });
     }
 
-    // Auto-scroll screen top smoothly
     window.scrollTo({ top: 0, behavior: 'smooth' });
     saveSession();
   }
 
   /* ============ SELECT ANSWER ============ */
   function selectAnswer(ansIndex) {
-    if (userAnswers[currentIdx] !== null) return; // Answer already submitted
+    if (userAnswers[currentIdx] !== null) return;
     userAnswers[currentIdx] = ansIndex;
     renderQuestion();
     updateStats();
@@ -710,7 +801,6 @@
   /* ============ NEXT / PREV NAVIGATION ============ */
   function nextQuestion() {
     if (currentIdx === QUESTIONS.length - 1) {
-      // End of quiz, show final result
       showResults();
     } else {
       currentIdx++;
@@ -731,31 +821,37 @@
     closeNavModal();
   }
 
-  /* ============ RESTART / RESET ============ */
-  function restartKuis() {
-    if (confirm("Apakah Anda yakin ingin mengulang kuis dari awal? Semua kemajuan saat ini akan dihapus.")) {
-      userAnswers = Array(QUESTIONS.length).fill(null);
-      currentIdx = 0;
-      quizStartTime = Date.now();
-      localStorage.removeItem('geo_quiz_state_v1');
-      
-      document.getElementById('quiz-workspace').classList.remove('hidden');
-      document.getElementById('results-workspace').classList.add('hidden');
-      
-      startTimer();
-      renderQuestion();
-      renderNavigationGrid();
-      updateStats();
-    }
+  /* ============ RESTART / RESET MODAL ============ */
+  function openResetModal() {
+    document.getElementById('reset-modal').classList.remove('hidden');
+  }
+
+  function closeResetModal() {
+    document.getElementById('reset-modal').classList.add('hidden');
+  }
+
+  function confirmRestartKuis() {
+    closeResetModal();
+    localStorage.removeItem('geo_quiz_state_v2');
+    initNewSession();
+    
+    document.getElementById('quiz-workspace').classList.remove('hidden');
+    document.getElementById('results-workspace').classList.add('hidden');
+    
+    startTimer();
+    renderQuestion();
+    renderNavigationGrid();
+    updateStats();
   }
 
   function saveSession() {
     const data = {
+      questions: QUESTIONS,
       answers: userAnswers,
       currentIdx: currentIdx,
       startTime: quizStartTime
     };
-    localStorage.setItem('geo_quiz_state_v1', JSON.stringify(data));
+    localStorage.setItem('geo_quiz_state_v2', JSON.stringify(data));
   }
 
   /* ============ UPDATE DASHBOARD STATS ============ */
@@ -801,39 +897,31 @@
     const padding = 25;
     const range = data.range || 6;
     
-    svg.innerHTML = ''; // Clear previous elements
+    svg.innerHTML = '';
 
-    // Scale calculation helper functions
     const scaleX = (x) => padding + ((x + range) * (width - 2 * padding)) / (2 * range);
     const scaleY = (y) => padding + ((range - y) * (height - 2 * padding)) / (2 * range);
 
-    // Color theme definition
     const axisColor = "#1e293b";
     const gridColor = "#f1f5f9";
-    const primaryColor = data.accent || "#7a6ae0"; // Mirror or transformation category theme accent
+    const primaryColor = data.accent || "#7a6ae0";
 
-    // Set SVG legend target dot theme
     legendTarget.style.backgroundColor = primaryColor;
 
-    // Draw Grid Lines (ticks/minor axes)
     let gridLinesHtml = '';
     for (let i = -range; i <= range; i++) {
-      if (i === 0) continue; // Skip principal axes
+      if (i === 0) continue;
       
       const xPos = scaleX(i);
       const yPos = scaleY(i);
 
-      // Vertical grids
       gridLinesHtml += `<line x1="${xPos}" y1="${padding}" x2="${xPos}" y2="${height - padding}" stroke="${gridColor}" stroke-width="1" />`;
-      // Horizontal grids
       gridLinesHtml += `<line x1="${padding}" y1="${yPos}" x2="${width - padding}" y2="${yPos}" stroke="${gridColor}" stroke-width="1" />`;
 
-      // Draw Grid labels
       gridLinesHtml += `<text x="${xPos}" y="${scaleY(0) + 12}" font-size="7" font-family="monospace" text-anchor="middle" fill="#94a3b8">${i}</text>`;
       gridLinesHtml += `<text x="${scaleX(0) - 10}" y="${yPos + 2.5}" font-size="7" font-family="monospace" text-anchor="middle" fill="#94a3b8">${i}</text>`;
     }
     
-    // Principal X and Y Axes lines
     const axisLinesHtml = `
       <line x1="${padding}" y1="${scaleY(0)}" x2="${width - padding}" y2="${scaleY(0)}" stroke="${axisColor}" stroke-width="1.8" />
       <line x1="${scaleX(0)}" y1="${padding}" x2="${scaleX(0)}" y2="${height - padding}" stroke="${axisColor}" stroke-width="1.8" />
@@ -845,7 +933,6 @@
 
     svg.innerHTML += gridLinesHtml + axisLinesHtml;
 
-    // Draw Mirror / Reflection lines dynamically
     if (data.mirror) {
       let reflectionLineHtml = '';
       if (data.mirror === 'x') {
@@ -862,10 +949,8 @@
       svg.innerHTML += reflectionLineHtml;
     }
 
-    // Helper functions to draw complete polygons / triangles / squares
     const drawPolygon = (pts, fillColor, strokeColor, isDash = false, labelPrefix = '') => {
       if (pts.length === 1) {
-        // Draw standard point circle coordinate dot
         const p = pts[0];
         const cx = scaleX(p[0]);
         const cy = scaleY(p[1]);
@@ -874,7 +959,6 @@
           <text x="${cx + 8}" y="${cy - 8}" font-size="8" font-family="sans-serif" font-weight="bold" fill="${fillColor}">${labelPrefix}(${p[0]},${p[1]})</text>
         `;
       } else {
-        // Draw Polygon shape connecting lines
         const polyPoints = pts.map(p => `${scaleX(p[0])},${scaleY(p[1])}`).join(' ');
         let pointsHtml = `<polygon points="${polyPoints}" fill="${fillColor}25" stroke="${strokeColor}" stroke-width="2" ${isDash ? 'stroke-dasharray="3,3"' : ''} />`;
         
@@ -891,15 +975,12 @@
       }
     };
 
-    // Draw Initial Original Points/Shapes (dark gray/navy style)
     if (data.points) {
       svg.innerHTML += drawPolygon(data.points, "#475569", "#1e293b", false, "P");
     }
 
-    // Draw Transformed / Target Image Points/Shapes
     const answered = userAnswers[currentIdx] !== null;
     if (data.image && answered) {
-      // Connect vector translation / mapping trace guides (light dotted indicators)
       let traceGuideHtml = '';
       data.points.forEach((startPt, index) => {
         const endPt = data.image[index];
@@ -908,8 +989,6 @@
         }
       });
       svg.innerHTML += traceGuideHtml;
-
-      // Draw transformed points shape
       svg.innerHTML += drawPolygon(data.image, primaryColor, primaryColor, false, "P'");
     }
   }
@@ -931,7 +1010,6 @@
       const btn = document.createElement('button');
       btn.textContent = i + 1;
       
-      // Compute question state styling
       const answered = userAnswers[i] !== null;
       const isCurrent = i === currentIdx;
 
@@ -940,7 +1018,6 @@
       if (isCurrent) {
         btnClass += "bg-amber-400 border-amber-500 text-navy-950 ring-4 ring-amber-500/20";
       } else if (answered) {
-        // If answered, check if correct or wrong
         const isCorrect = userAnswers[i] === QUESTIONS[i].answerIndex;
         if (isCorrect) {
           btnClass += "bg-emerald-500/20 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/30";
@@ -959,14 +1036,11 @@
 
   /* ============ REPORT & RESULTS PAGE ============ */
   function showResults() {
-    // Stop the background timer
     clearInterval(timerInterval);
 
-    // Swap work screens
     document.getElementById('quiz-workspace').classList.add('hidden');
     document.getElementById('results-workspace').classList.remove('hidden');
 
-    // Calculations
     let totalCorrect = 0;
     let categoryStats = {
       "Translasi": { correct: 0, total: 0 },
@@ -989,18 +1063,15 @@
     const finalScore = Math.round((totalCorrect / totalQuestions) * 100);
     const accuracy = Math.round((totalCorrect / totalQuestions) * 100);
 
-    // Set Report Stats UI values
     document.getElementById('res-score').textContent = finalScore;
     document.getElementById('res-accuracy').textContent = `${accuracy}%`;
     document.getElementById('res-correct').textContent = `${totalCorrect} / ${totalQuestions}`;
 
-    // Format timer stats
     const elapsed = Math.floor((Date.now() - quizStartTime) / 1000);
     const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0');
     const seconds = String(elapsed % 60).padStart(2, '0');
     document.getElementById('res-time').textContent = `${minutes}:${seconds}`;
 
-    // Set custom grade comments
     const congrats = document.getElementById('congrats-text');
     if (finalScore >= 90) {
       congrats.innerHTML = `🎖️ <strong>Luar Biasa!</strong> Nilai kamu sempurna. Kamu telah benar-benar menguasai seluruh konsep transformasi geometri. Sangat membanggakan!`;
@@ -1012,7 +1083,6 @@
       congrats.innerHTML = `☕ <strong>Tetap Semangat!</strong> Jangan berkecil hati. Jadikan kuis ini sarana belajar. Coba ulas pembahasan soal yang salah untuk memahaminya lebih baik.`;
     }
 
-    // Build Topic Performance charts
     const container = document.getElementById('topic-performance-container');
     container.innerHTML = '';
 
@@ -1040,7 +1110,6 @@
   }
 
   function viewAnswersHistory() {
-    // Takes user back to the quiz interface, but with modal navigation grid enabled to read explanations
     document.getElementById('results-workspace').classList.add('hidden');
     document.getElementById('quiz-workspace').classList.remove('hidden');
     currentIdx = 0;
